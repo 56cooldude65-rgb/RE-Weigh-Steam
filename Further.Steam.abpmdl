@@ -1,0 +1,109 @@
+{
+  "template": "app",
+  "imports": {
+    "Volo.Abp.LeptonXLiteTheme": {
+      "version": "5.2.0",
+      "isInstalled": true,
+      "creationTime": "04/14/2026 10:19:44 +00:00"
+    },
+    "Volo.Abp.Account": {
+      "version": "10.2.0",
+      "isInstalled": true,
+      "creationTime": "04/14/2026 10:19:44 +00:00"
+    },
+    "Volo.Abp.OpenIddict": {
+      "version": "10.2.0",
+      "isInstalled": true,
+      "creationTime": "04/14/2026 10:19:44 +00:00"
+    },
+    "Volo.Abp.Identity": {
+      "version": "10.2.0",
+      "isInstalled": true,
+      "creationTime": "04/14/2026 10:19:44 +00:00"
+    },
+    "Volo.Abp.TenantManagement": {
+      "version": "10.2.0",
+      "isInstalled": true,
+      "creationTime": "04/14/2026 10:19:44 +00:00"
+    },
+    "Volo.Abp.SettingManagement": {
+      "version": "10.2.0",
+      "isInstalled": true,
+      "creationTime": "04/14/2026 10:19:44 +00:00"
+    },
+    "Volo.Abp.PermissionManagement": {
+      "version": "10.2.0",
+      "isInstalled": true,
+      "creationTime": "04/14/2026 10:19:44 +00:00"
+    },
+    "Volo.Abp.FeatureManagement": {
+      "version": "10.2.0",
+      "isInstalled": true,
+      "creationTime": "04/14/2026 10:19:44 +00:00"
+    }
+  },
+  "folders": {
+    "items": {
+      "src": {},
+      "test": {}
+    }
+  },
+  "packages": {
+    "Further.Steam.Application": {
+      "path": "src/Further.Steam.Application/Further.Steam.Application.abppkg",
+      "folder": "src"
+    },
+    "Further.Steam.Application.Tests": {
+      "path": "test/Further.Steam.Application.Tests/Further.Steam.Application.Tests.abppkg",
+      "folder": "test"
+    },
+    "Further.Steam.Domain.Shared": {
+      "path": "src/Further.Steam.Domain.Shared/Further.Steam.Domain.Shared.abppkg",
+      "folder": "src"
+    },
+    "Further.Steam.Application.Contracts": {
+      "path": "src/Further.Steam.Application.Contracts/Further.Steam.Application.Contracts.abppkg",
+      "folder": "src"
+    },
+    "Further.Steam.HttpApi": {
+      "path": "src/Further.Steam.HttpApi/Further.Steam.HttpApi.abppkg",
+      "folder": "src"
+    },
+    "Further.Steam.HttpApi.Client": {
+      "path": "src/Further.Steam.HttpApi.Client/Further.Steam.HttpApi.Client.abppkg",
+      "folder": "src"
+    },
+    "Further.Steam.EntityFrameworkCore.Tests": {
+      "path": "test/Further.Steam.EntityFrameworkCore.Tests/Further.Steam.EntityFrameworkCore.Tests.abppkg",
+      "folder": "test"
+    },
+    "Further.Steam.EntityFrameworkCore": {
+      "path": "src/Further.Steam.EntityFrameworkCore/Further.Steam.EntityFrameworkCore.abppkg",
+      "folder": "src"
+    },
+    "Further.Steam.TestBase": {
+      "path": "test/Further.Steam.TestBase/Further.Steam.TestBase.abppkg",
+      "folder": "test"
+    },
+    "Further.Steam.Domain.Tests": {
+      "path": "test/Further.Steam.Domain.Tests/Further.Steam.Domain.Tests.abppkg",
+      "folder": "test"
+    },
+    "Further.Steam.HttpApi.Client.ConsoleTestApp": {
+      "path": "test/Further.Steam.HttpApi.Client.ConsoleTestApp/Further.Steam.HttpApi.Client.ConsoleTestApp.abppkg",
+      "folder": "test"
+    },
+    "Further.Steam.DbMigrator": {
+      "path": "src/Further.Steam.DbMigrator/Further.Steam.DbMigrator.abppkg",
+      "folder": "src"
+    },
+    "Further.Steam.HttpApi.Host": {
+      "path": "src/Further.Steam.HttpApi.Host/Further.Steam.HttpApi.Host.abppkg",
+      "folder": "src"
+    },
+    "Further.Steam.Domain": {
+      "path": "src/Further.Steam.Domain/Further.Steam.Domain.abppkg",
+      "folder": "src"
+    }
+  }
+}

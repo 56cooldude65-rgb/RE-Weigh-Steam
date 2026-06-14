@@ -1,0 +1,898 @@
+@page
+@using System.Linq
+@using Further.Steam.Application.Contracts.Games
+@using Volo.Abp.Users
+@model IndexModel
+@inject ICurrentUser CurrentUser
+@{
+    Layout = null;
+    var discountedGames = Model.Games?.Where(g => g.DiscountPercentage > 0).ToList() ?? new List<GameDto>();
+}
+
+<!DOCTYPE html>
+<html lang="zh-TW" data-authenticated="@(Model.IsAuthenticated ? "true" : "false")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Further Steam - 商店</title>
+    <link rel="stylesheet" href="~/steam-store.css?v=11" />
+    <style>
+        /* ── Page-specific overrides ─────────────────────────── */
+        .ss-game-card {
+            display: flex;
+            flex-direction: column;
+        }
+        .ss-game-card-image {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            background: var(--ss-bg-tertiary);
+        }
+        .ss-game-card-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.35s ease;
+        }
+        .ss-game-card:hover .ss-game-card-image img {
+            transform: scale(1.05);
+        }
+        .ss-game-card-body {
+            padding: 12px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .ss-game-card-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--ss-text-primary);
+            margin: 0 0 6px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .ss-game-card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-bottom: 8px;
+        }
+        .ss-price-row {
+            margin-top: auto;
+        }
+        .ss-card-cart-btn {
+            width: 100%;
+            padding: 8px 16px !important;
+            font-size: 0.8rem !important;
+        }
+
+        /* ── Card actions row ──────────────────────────────── */
+        .ss-card-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .ss-card-wishlist-btn {
+            background: none;
+            border: 1px solid var(--ss-border-color);
+            color: var(--ss-text-muted);
+            padding: 8px 12px;
+            border-radius: var(--ss-radius-sm);
+            cursor: pointer;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+            transition: all 0.2s;
+            line-height: 1.2;
+            position: relative;
+            z-index: 5;
+            pointer-events: auto;
+            min-height: 36px;
+            white-space: nowrap;
+        }
+        .ss-card-wishlist-btn:hover {
+            border-color: #ef5350;
+            color: #ef5350;
+        }
+        .ss-card-wishlist-btn.wishlisted {
+            color: #ef5350;
+            border-color: #ef5350;
+        }
+        .ss-card-purchased-badge {
+            flex: 1;
+            text-align: center;
+            padding: 8px 0;
+            background: #e8f5e9;
+            color: #2e7d32;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: var(--ss-radius-sm);
+        }
+        .ss-card-in-cart-badge {
+            flex: 1;
+            text-align: center;
+            padding: 8px 0;
+            background: var(--ss-accent-light);
+            color: var(--ss-accent);
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: var(--ss-radius-sm);
+        }
+
+        /* ── Category filter row ─────────────────────────────── */
+        .ss-category-filters {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* ── Special offers scroll ───────────────────────────── */
+        .ss-special-offers-scroll {
+            display: flex;
+            gap: 16px;
+            overflow-x: auto;
+            padding-bottom: 12px;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+        }
+        .ss-special-offers-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+        .ss-special-offers-scroll::-webkit-scrollbar-thumb {
+            background: var(--ss-bg-hover);
+            border-radius: 3px;
+        }
+        .ss-special-offers-scroll > .ss-game-card {
+            min-width: 260px;
+            max-width: 300px;
+            flex-shrink: 0;
+            scroll-snap-align: start;
+            border-left: 3px solid var(--ss-discount-bg);
+        }
+
+        /* ── Empty state ─────────────────────────────────────── */
+        .ss-no-games {
+            text-align: center;
+            padding: 64px 20px;
+            color: var(--ss-text-muted);
+        }
+        .ss-no-games-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+        }
+
+        /* ── Carousel loading placeholder ────────────────────── */
+        .ss-carousel-placeholder {
+            text-align: center;
+            padding: 80px 20px;
+            background: linear-gradient(135deg, #2d4a6e 0%, #3a6b9f 100%);
+            color: rgba(255,255,255,0.6);
+            border-radius: var(--ss-radius-lg);
+            font-size: 1rem;
+        }
+        .ss-carousel-placeholder .ss-skeleton {
+            height: 16px;
+            margin-bottom: 12px;
+            border-radius: 4px;
+        }
+
+        /* ── Sort select styling ─────────────────────────────── */
+        .ss-sort-select {
+            padding: 8px 14px;
+            border: 1px solid var(--ss-border-color);
+            border-radius: var(--ss-radius-md);
+            background: var(--ss-bg-secondary);
+            font-size: 0.85rem;
+            color: var(--ss-text-secondary);
+            outline: none;
+            cursor: pointer;
+            transition: border-color var(--ss-transition);
+        }
+        .ss-sort-select:focus {
+            border-color: var(--ss-accent);
+        }
+
+        /* ── Special offers section background ───────────────── */
+        .ss-special-section {
+            background: var(--ss-bg-tertiary);
+            padding: 32px 0;
+            margin-top: 8px;
+        }
+
+        /* ── Hero banner wrapper ─────────────────────────────── */
+        .ss-hero-banner {
+            background: linear-gradient(135deg, #2d4a6e 0%, #3a6b9f 60%, #5b8db8 100%);
+            padding: 24px 0;
+            margin-bottom: 32px;
+        }
+
+        /* ── Fade-in animation ───────────────────────────────── */
+        .ss-fade-in {
+            animation: ssFadeIn 0.5s ease-out;
+        }
+        @@keyframes ssFadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── User greeting ───────────────────────────────────── */
+        .ss-user-greeting {
+            color: var(--ss-nav-link);
+            font-size: 0.85rem;
+            font-weight: 500;
+            padding: 6px 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 140px;
+        }
+    </style>
+</head>
+<body class="steam-store" data-steam-page="index">
+
+    <!-- Anti-forgery token for API calls -->
+    <form id="anti-forgery-form" style="display:none;">@Html.AntiForgeryToken()</form>
+
+    <!-- ============================================================
+         HEADER / NAVIGATION
+         ============================================================ -->
+    <header class="ss-header">
+        <div class="ss-container">
+            <!-- Logo -->
+            <a href="/" class="ss-logo">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+                <span>Further Steam</span>
+            </a>
+
+            <!-- Navigation links -->
+            <nav class="ss-nav">
+                <a href="/" class="ss-nav-link active">商店</a>
+                <a href="/Library" class="ss-nav-link">遊戲庫</a>
+                <a href="/Wishlist" class="ss-nav-link">願望清單</a>
+                <a href="/Cart" class="ss-nav-link">購物車</a>
+            </nav>
+
+            <!-- Search bar -->
+            <div class="ss-search-wrapper">
+                <input type="text"
+                       id="steam-search-input"
+                       class="ss-search-input"
+                       placeholder="搜尋遊戲..."
+                       autocomplete="off" />
+                <span class="ss-search-icon">&#128269;</span>
+            </div>
+
+            <!-- Header actions -->
+            <div class="ss-header-actions">
+                <a href="/Wishlist" class="ss-header-btn" title="願望清單">
+                    &#10084;
+                    <span id="steam-wishlist-badge" class="ss-cart-badge" data-wishlist-badge style="display:none">0</span>
+                </a>
+                @if (Model.IsAuthenticated)
+                {
+                    <a href="/Cart" class="ss-header-btn" title="購物車">
+                        &#128722;
+                        <span id="steam-cart-badge"
+                              class="ss-cart-badge"
+                              style="display:@(Model.CartItemCount > 0 ? "inline-flex" : "none")">
+                            @Model.CartItemCount
+                        </span>
+                    </a>
+                }
+                else
+                {
+                    <a href="/Account/Login" class="ss-header-btn" title="購物車">
+                        &#128722;
+                        <span id="steam-cart-badge"
+                              class="ss-cart-badge"
+                              style="display:none">
+                            0
+                        </span>
+                    </a>
+                }
+
+                @if (Model.IsAuthenticated)
+                {
+                    <!-- Authenticated user -->
+                    <span class="ss-user-greeting" title="@Model.UserName">@Model.UserName</span>
+                    <a asp-controller="Logout" asp-action="Index" asp-area="Account" class="ss-header-btn">登出</a>
+                }
+                else
+                {
+                    <!-- Guest -->
+                    <a asp-controller="Login" asp-action="Index" asp-area="Account" class="ss-header-btn">登入</a>
+                }
+            </div>
+        </div>
+    </header>
+
+    <!-- ============================================================
+         HERO / FEATURED CAROUSEL
+         ============================================================ -->
+    <section class="ss-hero-banner">
+        <div class="ss-container">
+            <div id="steam-carousel">
+                <!-- Loading placeholder - replaced by JS carousel -->
+                <div class="ss-carousel-placeholder">
+                    <div class="ss-skeleton" style="width:60%;margin:0 auto 16px;"></div>
+                    <div class="ss-skeleton" style="width:40%;margin:0 auto 16px;"></div>
+                    <div class="ss-skeleton" style="width:20%;margin:0 auto;"></div>
+                    <p style="margin-top:24px;">載入精選遊戲中...</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         CATEGORIES SECTION
+         ============================================================ -->
+    <section class="ss-section ss-fade-in">
+        <div class="ss-container">
+            <div class="ss-section-header">
+                <h2 class="ss-section-title">依類別瀏覽</h2>
+            </div>
+            <div class="ss-category-filters">
+                <button class="ss-library-filter-btn active" data-category="">全部</button>
+                <button class="ss-library-filter-btn" data-category="SinglePlayer">單人遊戲</button>
+                <button class="ss-library-filter-btn" data-category="Multiplayer">多人遊戲</button>
+                <button class="ss-library-filter-btn" data-category="Coop">合作遊戲</button>
+                <button class="ss-library-filter-btn" data-category="MMO">MMO</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         GAME STORE GRID
+         ============================================================ -->
+    <section class="ss-section">
+        <div class="ss-container">
+            <div class="ss-section-header">
+                <h2 class="ss-section-title">
+                    所有遊戲
+                    <span id="steam-result-count"
+                          style="font-size:0.85rem;font-weight:400;color:var(--ss-text-muted);margin-left:8px;">
+                    </span>
+                </h2>
+                <select id="steam-sort-select" class="ss-sort-select">
+                    <option value="">排序方式</option>
+                    <option value="price-asc">價格：低到高</option>
+                    <option value="price-desc">價格：高到低</option>
+                    <option value="name-asc">名稱：A-Z</option>
+                    <option value="release-desc">最新發行</option>
+                    <option value="discount-desc">最大折扣</option>
+                </select>
+            </div>
+
+            @if (Model.Games != null && Model.Games.Count > 0)
+            {
+                <div id="steam-game-list" class="ss-game-grid">
+                    @foreach (var game in Model.Games)
+                    {
+                        var hasDiscount = game.DiscountPercentage > 0;
+                        <div class="ss-game-card ss-fade-in"
+                             data-game-id="@game.Id"
+                             data-game-type="@(game.Type ?? "")"
+                             data-game-name="@(game.Name ?? "")"
+                             data-game-price="@game.Price"
+                             data-game-discount="@game.DiscountPercentage"
+                             data-game-release="@game.ReleaseDate.ToString("yyyy-MM-dd")">
+
+                            <!-- Card image -->
+                            <div class="ss-game-card-image">
+                                @if (!string.IsNullOrEmpty(game.CoverImageUrl))
+                                {
+                                    <img src="@game.CoverImageUrl" alt="@(game.Name ?? "Game cover")" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:2.5rem;color:var(--ss-text-muted);">
+                                        &#127918;
+                                    </div>
+                                }
+                                @if (hasDiscount)
+                                {
+                                    <span class="ss-discount-badge">-@((int)game.DiscountPercentage)%</span>
+                                }
+                            </div>
+
+                            <!-- Card body -->
+                            <div class="ss-game-card-body">
+                                <h3 class="ss-game-card-title">@(game.Name ?? "Untitled")</h3>
+                                <div class="ss-game-card-tags">
+                                    @if (!string.IsNullOrEmpty(game.Type))
+                                    {
+                                        <span class="ss-tag">@game.Type</span>
+                                    }
+                                    @if (game.Tags != null)
+                                    {
+                                        foreach (var tag in game.Tags.Take(2))
+                                        {
+                                            <span class="ss-tag">@tag</span>
+                                        }
+                                    }
+                                </div>
+                                <div class="ss-price-row">
+                                    @if (game.Price == 0)
+                                    {
+                                        <span class="ss-price-free">免費</span>
+                                    }
+                                    else if (hasDiscount)
+                                    {
+                                        <span class="ss-price-discount">-@((int)game.DiscountPercentage)%</span>
+                                        <span class="ss-price-original">$@game.Price.ToString("F2")</span>
+                                        <span class="ss-price-current">$@game.DiscountedPrice.ToString("F2")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="ss-price-current">$@game.Price.ToString("F2")</span>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Actions: Wishlist + Cart / Purchased -->
+                            <div class="ss-card-actions" style="padding:0 12px 12px;">
+                                <button class="ss-card-wishlist-btn" data-add-to-wishlist="@game.Id" title="加入願望清單">♡ 願望清單</button>
+                                @if (Model.OwnedGameIds.Contains(game.Id))
+                                {
+                                    <span class="ss-card-purchased-badge">已購買 ✓</span>
+                                }
+                                else if (Model.CartGameIds.Contains(game.Id))
+                                {
+                                    <span class="ss-card-in-cart-badge">已在購物車 ✓</span>
+                                }
+                                else
+                                {
+                                    <button class="ss-btn-primary ss-card-cart-btn"
+                                            data-add-to-cart="@game.Id">
+                                        加入購物車
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="ss-no-games">
+                    <div class="ss-no-games-icon">&#127918;</div>
+                    <h3 style="margin:0 0 8px;color:var(--ss-text-primary);">尚無遊戲</h3>
+                    <p style="margin:0;">敬請期待新遊戲上架！</p>
+                </div>
+            }
+        </div>
+    </section>
+
+    <!-- ============================================================
+         SPECIAL OFFERS SECTION
+         ============================================================ -->
+    @if (discountedGames.Count > 0)
+    {
+        <section class="ss-special-section">
+            <div class="ss-container">
+                <div class="ss-section-header">
+                    <h2 class="ss-section-title">&#128293; 特價優惠</h2>
+                    <span class="ss-section-link" style="cursor:pointer;"
+                          onclick="document.querySelector('[data-category=&quot;&quot;]')&&document.querySelector('[data-category=&quot;&quot;]').click();document.getElementById('steam-game-list').scrollIntoView({behavior:'smooth'});">
+                        查看所有優惠
+                    </span>
+                </div>
+                <div class="ss-special-offers-scroll">
+                    @foreach (var game in discountedGames.Take(8))
+                    {
+                        <div class="ss-game-card"
+                             data-game-id="@game.Id"
+                             data-game-type="@(game.Type ?? "")"
+                             data-game-name="@(game.Name ?? "")"
+                             data-game-price="@game.Price"
+                             data-game-discount="@game.DiscountPercentage"
+                             data-game-release="@game.ReleaseDate.ToString("yyyy-MM-dd")">
+
+                            <!-- Card image -->
+                            <div class="ss-game-card-image">
+                                @if (!string.IsNullOrEmpty(game.CoverImageUrl))
+                                {
+                                    <img src="@game.CoverImageUrl" alt="@(game.Name ?? "Game cover")" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:2.5rem;color:var(--ss-text-muted);">
+                                        &#127918;
+                                    </div>
+                                }
+                                <span class="ss-discount-badge">-@((int)game.DiscountPercentage)%</span>
+                            </div>
+
+                            <!-- Card body -->
+                            <div class="ss-game-card-body">
+                                <h3 class="ss-game-card-title">@(game.Name ?? "Untitled")</h3>
+                                <div class="ss-game-card-tags">
+                                    @if (!string.IsNullOrEmpty(game.Type))
+                                    {
+                                        <span class="ss-tag">@game.Type</span>
+                                    }
+                                </div>
+                                <div class="ss-price-row">
+                                    <span class="ss-price-discount">-@((int)game.DiscountPercentage)%</span>
+                                    <span class="ss-price-original">$@game.Price.ToString("F2")</span>
+                                    <span class="ss-price-current">$@game.DiscountedPrice.ToString("F2")</span>
+                                </div>
+                            </div>
+
+                            <!-- Actions: Wishlist + Cart / Purchased -->
+                            <div class="ss-card-actions" style="padding:0 12px 12px;">
+                                <button class="ss-card-wishlist-btn" data-add-to-wishlist="@game.Id" title="加入願望清單">♡ 願望清單</button>
+                                @if (Model.OwnedGameIds.Contains(game.Id))
+                                {
+                                    <span class="ss-card-purchased-badge">已購買 ✓</span>
+                                }
+                                else if (Model.CartGameIds.Contains(game.Id))
+                                {
+                                    <span class="ss-card-in-cart-badge">已在購物車 ✓</span>
+                                }
+                                else
+                                {
+                                    <button class="ss-btn-primary ss-card-cart-btn"
+                                            data-add-to-cart="@game.Id">
+                                        加入購物車
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    <!-- ============================================================
+         FOOTER
+         ============================================================ -->
+    <footer class="ss-footer">
+        <div class="ss-container">
+            <div class="ss-footer-grid">
+                <div>
+                    <div class="ss-footer-heading">Further Steam</div>
+                    <ul class="ss-footer-links">
+                        <li><a href="/">商店</a></li>
+                        <li><a href="/Library">遊戲庫</a></li>
+                        <li><a href="/Wishlist">願望清單</a></li>
+                        <li><a href="/Cart">購物車</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="ss-footer-heading">支援</div>
+                    <ul class="ss-footer-links">
+                        <li><a href="#">說明中心</a></li>
+                        <li><a href="#">常見問題</a></li>
+                        <li><a href="#">聯絡我們</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="ss-footer-heading">法律</div>
+                    <ul class="ss-footer-links">
+                        <li><a href="#">隱私權政策</a></li>
+                        <li><a href="#">服務條款</a></li>
+                        <li><a href="#">退款政策</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="ss-footer-heading">社群</div>
+                    <ul class="ss-footer-links">
+                        <li><a href="#">討論區</a></li>
+                        <li><a href="#">Discord</a></li>
+                        <li><a href="#">最新消息</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="ss-footer-bottom">
+                <span>&copy; @DateTime.Now.Year Further Steam. 保留所有權利。</span>
+                <span>由 ABP Framework 技術驅動</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ============================================================
+         SCRIPTS
+         ============================================================ -->
+    <script src="~/steam-store.js?v=11"></script>
+    <script>
+    (function() {
+        'use strict';
+
+        // ────────────────────────────────────────────────────────
+        // ADD TO CART
+        // ────────────────────────────────────────────────────────
+        var isAuthenticated = document.documentElement.dataset.authenticated === 'true';
+
+        async function addToCart(gameId, btn) {
+            if (btn.disabled) return;
+            if (!isAuthenticated) {
+                var path = window.location.pathname.toLowerCase();
+                if (path !== '/account/login' && !path.startsWith('/account/login/')) {
+                    window.location.href = '/Account/Login?ReturnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+                }
+                return;
+            }
+            btn.disabled = true;
+            var originalText = btn.textContent;
+            btn.textContent = '加入中...';
+            try {
+                await SteamStore.apiFetch(
+                    '/api/app/shopping-cart/add-to-cart?gameId=' + encodeURIComponent(gameId) + '&quantity=1',
+                    'POST'
+                );
+                SteamStore.Toast.success('已加入購物車！');
+                SteamStore.Cart.refreshBadge();
+                // Replace button with "已在購物車" badge
+                var span = document.createElement('span');
+                span.className = 'ss-card-in-cart-badge';
+                span.textContent = '已在購物車 ✓';
+                btn.replaceWith(span);
+            } catch (err) {
+                // Show the actual error message (e.g. "此遊戲已經在購物車裡")
+                var msg = err.message || '加入購物車失敗';
+                if (msg.indexOf('購物車') >= 0 || msg.indexOf('擁有') >= 0) {
+                    SteamStore.Toast.info(msg);
+                } else {
+                    SteamStore.Toast.error(msg);
+                }
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        }
+
+        // ────────────────────────────────────────────────────────
+        // WISHLIST (server-side, uses API)
+        // ────────────────────────────────────────────────────────
+        var _wishlistItems = [];
+        var _wishlistLoaded = false;
+
+        function loadWishlistFromServer() {
+            fetch('/api/app/wishlist/items', { credentials: 'include' })
+                .then(function(r) { return r.ok ? r.json() : []; })
+                .then(function(data) {
+                    _wishlistItems = data.map(function(w) { return w.gameId; });
+                    _wishlistLoaded = true;
+                    updateWishlistBadge();
+                    initWishlistButtonStates();
+                })
+                .catch(function() { _wishlistItems = []; _wishlistLoaded = false; });
+        }
+
+        function isWishlisted(gameId) {
+            return _wishlistItems.indexOf(gameId) >= 0;
+        }
+
+        function updateWishlistBadge() {
+            var badges = document.querySelectorAll('[data-wishlist-badge]');
+            var count = _wishlistItems.length;
+            badges.forEach(function(badge) {
+                badge.textContent = count;
+                badge.style.display = count > 0 ? 'inline-flex' : 'none';
+            });
+        }
+
+        function showToast(msg, type) {
+            if (window.SteamStore && SteamStore.Toast) {
+                if (type === 'success') SteamStore.Toast.success(msg);
+                else if (type === 'info') SteamStore.Toast.info(msg);
+                else SteamStore.Toast.error(msg);
+            } else {
+                // Fallback: create a simple toast
+                var container = document.getElementById('steam-toast-container');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.id = 'steam-toast-container';
+                    container.style.cssText = 'position:fixed;top:20px;right:20px;z-index:99999;display:flex;flex-direction:column;gap:10px;pointer-events:none;max-width:400px;';
+                    document.body.appendChild(container);
+                }
+                var toast = document.createElement('div');
+                var bg = type === 'success' ? '#27ae60' : type === 'info' ? '#2980b9' : '#e74c3c';
+                toast.style.cssText = 'padding:12px 18px;border-radius:6px;color:#fff;font-size:14px;pointer-events:auto;opacity:0;transform:translateX(40px);transition:opacity 0.3s,transform 0.3s;background:' + bg + ';box-shadow:0 4px 12px rgba(0,0,0,0.4);';
+                toast.textContent = msg;
+                container.appendChild(toast);
+                requestAnimationFrame(function() { toast.style.opacity = '1'; toast.style.transform = 'translateX(0)'; });
+                setTimeout(function() { toast.style.opacity = '0'; toast.style.transform = 'translateX(40px)'; setTimeout(function() { toast.remove(); }, 300); }, 3000);
+            }
+        }
+
+        function handleWishlist(btn) {
+            var gameId = btn.dataset.addToWishlist;
+            if (!gameId) return;
+            if (!isAuthenticated) {
+                var path = window.location.pathname.toLowerCase();
+                if (path !== '/account/login' && !path.startsWith('/account/login/')) {
+                    window.location.href = '/Account/Login?ReturnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+                }
+                return;
+            }
+            // Call toggle API
+            fetch('/api/app/wishlist/toggle?gameId=' + encodeURIComponent(gameId), {
+                method: 'POST',
+                credentials: 'include'
+            }).then(function(r) {
+                if (r.status === 401) {
+                    var path = window.location.pathname.toLowerCase();
+                    if (path !== '/account/login' && !path.startsWith('/account/login/')) {
+                        window.location.href = '/Account/Login?ReturnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+                    }
+                    return;
+                }
+                if (!r.ok) throw new Error('操作失敗');
+                // Toggle local state
+                var idx = _wishlistItems.indexOf(gameId);
+                var nowWishlisted;
+                if (idx >= 0) { _wishlistItems.splice(idx, 1); nowWishlisted = false; }
+                else { _wishlistItems.push(gameId); nowWishlisted = true; }
+                if (nowWishlisted) {
+                    showToast('已加入願望清單！', 'success');
+                    btn.innerHTML = '♥ 已收藏';
+                    btn.classList.add('wishlisted');
+                } else {
+                    showToast('已從願望清單移除', 'info');
+                    btn.innerHTML = '♡ 願望清單';
+                    btn.classList.remove('wishlisted');
+                }
+                updateWishlistBadge();
+            }).catch(function(err) {
+                showToast(err.message || '願望清單操作失敗', 'error');
+            });
+        }
+
+        // ────────────────────────────────────────────────────────
+        // EVENT DELEGATION: Wishlist > Add-to-Cart > Card click
+        // ────────────────────────────────────────────────────────
+        document.addEventListener('click', function(e) {
+            // Wishlist button (highest priority)
+            var wishBtn = e.target.closest('[data-add-to-wishlist]');
+            if (wishBtn) {
+                e.stopPropagation();
+                e.preventDefault();
+                handleWishlist(wishBtn);
+                return;
+            }
+            // Add-to-cart button
+            var cartBtn = e.target.closest('[data-add-to-cart]');
+            if (cartBtn) {
+                e.stopPropagation();
+                e.preventDefault();
+                addToCart(cartBtn.dataset.addToCart, cartBtn);
+                return;
+            }
+            // Game card navigation to detail page
+            var card = e.target.closest('.ss-game-card');
+            if (card && card.dataset.gameId) {
+                window.location.href = '/GameDetail?id=' + card.dataset.gameId;
+            }
+        });
+
+        // ────────────────────────────────────────────────────────
+        // CATEGORY FILTER
+        // ────────────────────────────────────────────────────────
+        var filterBtns = document.querySelectorAll('[data-category]');
+        var gameCards = document.querySelectorAll('#steam-game-list .ss-game-card');
+        var resultCountEl = document.getElementById('steam-result-count');
+
+        function updateResultCount(count) {
+            if (resultCountEl) {
+                resultCountEl.textContent = '找到 ' + count + ' 款遊戲';
+            }
+        }
+
+        function applyFilters() {
+            var activeBtn = document.querySelector('[data-category].active');
+            var category = activeBtn ? activeBtn.dataset.category : '';
+            var searchInput = document.getElementById('steam-search-input');
+            var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+            var visibleCount = 0;
+
+            gameCards.forEach(function(card) {
+                var name = (card.dataset.gameName || '').toLowerCase();
+                var type = card.dataset.gameType || '';
+                var matchesSearch = !query || name.indexOf(query) !== -1;
+                var matchesCategory = !category || type === category;
+                var match = matchesSearch && matchesCategory;
+                card.style.display = match ? '' : 'none';
+                if (match) visibleCount++;
+            });
+
+            updateResultCount(visibleCount);
+        }
+
+        filterBtns.forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                filterBtns.forEach(function(b) { b.classList.remove('active'); });
+                this.classList.add('active');
+                applyFilters();
+            });
+        });
+
+        // Initial count
+        updateResultCount(gameCards.length);
+
+        // ────────────────────────────────────────────────────────
+        // SEARCH
+        // ────────────────────────────────────────────────────────
+        var searchInput = document.getElementById('steam-search-input');
+        if (searchInput) {
+            var searchTimer;
+            searchInput.addEventListener('input', function() {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(applyFilters, 300);
+            });
+        }
+
+        // ────────────────────────────────────────────────────────
+        // SORT
+        // ────────────────────────────────────────────────────────
+        var sortSelect = document.getElementById('steam-sort-select');
+        var gameList = document.getElementById('steam-game-list');
+
+        if (sortSelect && gameList) {
+            sortSelect.addEventListener('change', function() {
+                var sortBy = this.value;
+                if (!sortBy) return;
+
+                var cards = Array.from(gameList.querySelectorAll('.ss-game-card'));
+                cards.sort(function(a, b) {
+                    switch (sortBy) {
+                        case 'price-asc':
+                            return parseFloat(a.dataset.gamePrice) - parseFloat(b.dataset.gamePrice);
+                        case 'price-desc':
+                            return parseFloat(b.dataset.gamePrice) - parseFloat(a.dataset.gamePrice);
+                        case 'name-asc':
+                            return (a.dataset.gameName || '').localeCompare(b.dataset.gameName || '');
+                        case 'release-desc':
+                            return new Date(b.dataset.gameRelease) - new Date(a.dataset.gameRelease);
+                        case 'discount-desc':
+                            return parseFloat(b.dataset.gameDiscount) - parseFloat(a.dataset.gameDiscount);
+                        default:
+                            return 0;
+                    }
+                });
+                // Re-append in sorted order
+                cards.forEach(function(card) { gameList.appendChild(card); });
+            });
+        }
+
+        // ────────────────────────────────────────────────────────
+        // KEYBOARD: Enter on search navigates to first visible card
+        // ────────────────────────────────────────────────────────
+        if (searchInput) {
+            searchInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    var firstVisible = document.querySelector(
+                        '#steam-game-list .ss-game-card:not([style*="display: none"])'
+                    );
+                    if (firstVisible && firstVisible.dataset.gameId) {
+                        window.location.href = '/GameDetail?id=' + firstVisible.dataset.gameId;
+                    }
+                }
+            });
+        }
+
+        // ────────────────────────────────────────────────────────
+        // INIT WISHLIST BUTTON STATES
+        // ────────────────────────────────────────────────────────
+        function initWishlistButtonStates() {
+            document.querySelectorAll('[data-add-to-wishlist]').forEach(function(btn) {
+                var gameId = btn.dataset.addToWishlist;
+                if (gameId && isWishlisted(gameId)) {
+                    btn.innerHTML = '♥ 已收藏';
+                    btn.classList.add('wishlisted');
+                }
+            });
+        }
+
+        // Load wishlist from server and init button states
+        loadWishlistFromServer();
+
+    })();
+    </script>
+
+</body>
+</html>

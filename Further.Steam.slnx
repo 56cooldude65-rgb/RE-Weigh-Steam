@@ -1,0 +1,23 @@
+<Solution>
+    <Configurations>
+        <Platform Name="Any CPU" />
+    </Configurations>
+    <Folder Name="/src/">
+        <Project Path="src/Further.Steam.Domain/Further.Steam.Domain.csproj" />
+        <Project Path="src/Further.Steam.Application/Further.Steam.Application.csproj" />
+        <Project Path="src/Further.Steam.EntityFrameworkCore/Further.Steam.EntityFrameworkCore.csproj" />
+        <Project Path="src/Further.Steam.Domain.Shared/Further.Steam.Domain.Shared.csproj" />
+        <Project Path="src/Further.Steam.Application.Contracts/Further.Steam.Application.Contracts.csproj" />
+        <Project Path="src/Further.Steam.HttpApi/Further.Steam.HttpApi.csproj" />
+        <Project Path="src/Further.Steam.HttpApi.Client/Further.Steam.HttpApi.Client.csproj" />
+        <Project Path="src/Further.Steam.DbMigrator/Further.Steam.DbMigrator.csproj" />
+        <Project Path="src/Further.Steam.HttpApi.Host/Further.Steam.HttpApi.Host.csproj" />
+    </Folder>
+    <Folder Name="/test/">
+        <Project Path="test/Further.Steam.Application.Tests/Further.Steam.Application.Tests.csproj" />
+        <Project Path="test/Further.Steam.EntityFrameworkCore.Tests/Further.Steam.EntityFrameworkCore.Tests.csproj" />
+        <Project Path="test/Further.Steam.TestBase/Further.Steam.TestBase.csproj" />
+        <Project Path="test/Further.Steam.Domain.Tests/Further.Steam.Domain.Tests.csproj" />
+        <Project Path="test/Further.Steam.HttpApi.Client.ConsoleTestApp/Further.Steam.HttpApi.Client.ConsoleTestApp.csproj" />
+    </Folder>
+</Solution>

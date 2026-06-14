@@ -1,0 +1,29 @@
+:root {
+    --lpx-logo: url('/images/logo/leptonxlite/logo-light-thumbnail.png');
+    --lpx-logo-icon: url('/images/logo/leptonxlite/logo-light-thumbnail.png');
+}
+:root .abp-account-layout .lpx-brand-logo{
+    --lpx-logo: url('/images/logo/leptonxlite/logo-dark-thumbnail.png');
+    background-position: left;
+}
+
+/* Light theme overrides for ABP account/login pages */
+.abp-account-layout {
+    background: #f0f2f5 !important;
+}
+
+.abp-account-layout .card {
+    border: none !important;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08) !important;
+    border-radius: 8px !important;
+}
+
+.abp-account-layout .btn-primary {
+    background-color: #5c7e10 !important;
+    border-color: #5c7e10 !important;
+}
+
+.abp-account-layout .btn-primary:hover {
+    background-color: #4a660d !important;
+    border-color: #4a660d !important;
+}

@@ -1,0 +1,613 @@
+@page "/GameDetail"
+@using Volo.Abp.Users
+@model Further.Steam.Pages.GameDetailModel
+@inject ICurrentUser CurrentUser
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="zh-TW" data-authenticated="@(CurrentUser.IsAuthenticated ? "true" : "false")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@Model.Game.Name - Further Steam</title>
+    <link rel="stylesheet" href="~/steam-store.css?v=11" />
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            background: var(--ss-bg-primary);
+            color: var(--ss-text-primary);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        a { color: var(--ss-accent); text-decoration: none; transition: color var(--ss-transition); }
+        a:hover { color: var(--ss-accent-hover); }
+        img { max-width: 100%; height: auto; }
+
+        .ss-type-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            background: var(--ss-accent-light);
+            color: var(--ss-accent);
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 3px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .ss-btn-primary.added {
+            background: #2e7d32;
+            pointer-events: none;
+        }
+        .ss-btn-primary.added::after {
+            content: " \2713";
+        }
+
+        .ss-wishlist-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+            padding: 10px 16px;
+            border: 1px solid var(--ss-border-color);
+            background: var(--ss-bg-secondary);
+            color: var(--ss-text-secondary);
+            border-radius: var(--ss-radius-md);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            margin-top: 8px;
+        }
+        .ss-wishlist-btn:hover {
+            border-color: #e74c3c;
+            color: #e74c3c;
+            background: #fff5f5;
+        }
+        .ss-wishlist-btn.wishlisted {
+            background: #fff0f0;
+            border-color: #e74c3c;
+            color: #e74c3c;
+        }
+        .ss-wishlist-btn.wishlisted:hover {
+            background: #ffe0e0;
+        }
+    </style>
+</head>
+<body class="steam-store">
+
+<div data-steam-page="detail">
+
+    <!-- ═══════════ HEADER / NAV ═══════════ -->
+    <header class="ss-header">
+        <div class="ss-container">
+            <a href="/" class="ss-logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;flex-shrink:0;">
+                    <rect x="2" y="6" width="20" height="12" rx="2"/>
+                    <line x1="6" y1="12" x2="6" y2="12.01"/>
+                    <line x1="10" y1="12" x2="10" y2="12.01"/>
+                </svg>
+                <span>Further Steam</span>
+            </a>
+
+            <nav class="ss-nav">
+                <a href="/" class="ss-nav-link">商店</a>
+                <a href="/Library" class="ss-nav-link">遊戲庫</a>
+                <a href="/Wishlist" class="ss-nav-link">願望清單</a>
+            </nav>
+
+            <div class="ss-header-actions">
+                <a href="/Wishlist" class="ss-header-btn" title="願望清單">
+                    &#10084;
+                    <span class="ss-cart-badge" id="steam-wishlist-badge" data-wishlist-badge style="display:none;">0</span>
+                </a>
+
+                @if (Model.IsAuthenticated)
+                {
+                    <span class="ss-header-btn" style="cursor:default;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        @Model.UserName
+                    </span>
+                    <a href="/Account/Logout" class="ss-header-btn" title="登出">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                        登出
+                    </a>
+                }
+                else
+                {
+                    <a href="/Account/Login" class="ss-header-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+                            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h4"/>
+                            <polyline points="10 17 15 12 10 7"/>
+                            <line x1="15" y1="12" x2="3" y2="12"/>
+                        </svg>
+                        登入
+                    </a>
+                }
+
+                <a href="/Cart" class="ss-header-btn" title="購物車">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;">
+                        <circle cx="9" cy="21" r="1"/>
+                        <circle cx="20" cy="21" r="1"/>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+                    </svg>
+                    @if (Model.CartItemCount > 0)
+                    {
+                        <span class="ss-cart-badge" id="steam-cart-badge" data-cart-badge>@Model.CartItemCount</span>
+                    }
+                    else
+                    {
+                        <span class="ss-cart-badge" id="steam-cart-badge" data-cart-badge style="display:none;">0</span>
+                    }
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ═══════════ MAIN CONTENT ═══════════ -->
+    <main class="ss-container ss-detail">
+
+        <!-- Breadcrumb -->
+        <nav class="ss-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">商店</a>
+            <span class="ss-breadcrumb-separator">›</span>
+            <span>@Model.Game.Name</span>
+        </nav>
+
+        <!-- Hero Banner -->
+        <div class="ss-detail-hero">
+            @if (!string.IsNullOrEmpty(Model.Game.CoverImageUrl))
+            {
+                <img src="@Model.Game.CoverImageUrl" alt="@Model.Game.Name" />
+            }
+            else
+            {
+                <div style="width:100%;height:100%;min-height:400px;background:linear-gradient(135deg, var(--ss-header-bg) 0%, #3a6b9f 100%);"></div>
+            }
+            <div class="ss-detail-hero-overlay">
+                <h1 class="ss-detail-title">@Model.Game.Name</h1>
+                <div class="ss-detail-meta">
+                    @if (!string.IsNullOrEmpty(Model.Game.Developer))
+                    {
+                        <span>開發商：<strong>@Model.Game.Developer</strong></span>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.Game.Publisher))
+                    {
+                        <span>發行商：<strong>@Model.Game.Publisher</strong></span>
+                    }
+                    @if (Model.Game.Type != default)
+                    {
+                        <span class="ss-type-badge">@Model.Game.Type</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Two-Column Layout: Main Content + Sidebar -->
+        <div class="ss-detail-layout">
+
+            <!-- Main Content Column -->
+            <div class="ss-detail-main">
+
+                @if (!string.IsNullOrEmpty(Model.Game.Description))
+                {
+                    <div class="ss-detail-description">
+                        <h3 style="margin-top:0;margin-bottom:12px;font-size:1.1rem;font-weight:700;color:var(--ss-text-primary);">關於此遊戲</h3>
+                        @Model.Game.Description
+                    </div>
+                }
+
+                @if (Model.Game.ScreenshotUrls != null && Model.Game.ScreenshotUrls.Count > 0)
+                {
+                    <div class="ss-section">
+                        <div class="ss-section-header">
+                            <h2 class="ss-section-title">遊戲截圖</h2>
+                        </div>
+                        <div class="ss-detail-screenshots">
+                            @foreach (var screenshot in Model.Game.ScreenshotUrls)
+                            {
+                                <img src="@screenshot" alt="遊戲截圖" loading="lazy" />
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (Model.Game.Tags != null && Model.Game.Tags.Count > 0)
+                {
+                    <div class="ss-section">
+                        <div class="ss-section-header">
+                            <h2 class="ss-section-title">熱門標籤</h2>
+                        </div>
+                        <div class="ss-game-card-tags" style="gap:6px;">
+                            @foreach (var tag in Model.Game.Tags)
+                            {
+                                <span class="ss-tag">@tag</span>
+                            }
+                        </div>
+                    </div>
+                }
+
+            </div>
+
+            <!-- Sidebar: Purchase Card -->
+            <div class="ss-detail-sidebar">
+                <div class="ss-purchase-card">
+
+                    @if (!string.IsNullOrEmpty(Model.Game.CoverImageUrl))
+                    {
+                        <div style="width:100%;aspect-ratio:16/9;border-radius:var(--ss-radius-md);overflow:hidden;margin-bottom:16px;background:var(--ss-bg-tertiary);">
+                            <img src="@Model.Game.CoverImageUrl" alt="@Model.Game.Name" style="width:100%;height:100%;object-fit:cover;display:block;" />
+                        </div>
+                    }
+
+                    <h3 style="margin:0 0 8px;font-size:1.1rem;font-weight:700;color:var(--ss-text-primary);">@Model.Game.Name</h3>
+
+                    <!-- Price Display -->
+                    <div class="ss-price-row" style="margin-bottom:16px;flex-wrap:wrap;align-items:center;">
+                        @if (Model.Game.Price == 0)
+                        {
+                            <span class="ss-price-free">免費遊玩</span>
+                        }
+                        else if (Model.Game.DiscountPercentage > 0)
+                        {
+                            <span class="ss-price-discount">-@Model.Game.DiscountPercentage%</span>
+                            <span class="ss-price-original">$@Model.Game.Price.ToString("F2")</span>
+                            <span class="ss-price-current" style="font-size:1.5rem;">$@Model.Game.DiscountedPrice.ToString("F2")</span>
+                        }
+                        else
+                        {
+                            <span class="ss-price-current" style="font-size:1.5rem;">$@Model.Game.Price.ToString("F2")</span>
+                        }
+                    </div>
+
+                    <!-- Add to Cart / Purchased / In Cart -->
+                    @if (Model.IsOwned)
+                    {
+                        <div style="padding:10px;background:#e8f5e9;border-radius:var(--ss-radius-md);text-align:center;color:#2e7d32;font-weight:600;margin-bottom:8px;">
+                            ✓ 您已擁有此遊戲
+                        </div>
+                    }
+                    else if (Model.IsInCart)
+                    {
+                        <div style="padding:10px;background:var(--ss-accent-light,#dbeafe);border-radius:var(--ss-radius-md);text-align:center;color:var(--ss-accent,#3b82f6);font-weight:600;margin-bottom:8px;">
+                            ✓ 此遊戲已在購物車中
+                        </div>
+                        <a href="/Cart" class="ss-btn-primary" style="display:block;text-align:center;max-width:232px;margin:0 auto;text-decoration:none; color: #ff0000;">
+                            前往購物車
+                        </a>
+                    }
+                    else
+                    {
+                        <button class="ss-btn-primary" id="btn-add-to-cart" data-game-id="@Model.Game.Id">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;">
+                                <circle cx="9" cy="21" r="1"/>
+                                <circle cx="20" cy="21" r="1"/>
+                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+                            </svg>
+                            加入購物車
+                        </button>
+
+                        <button class="ss-btn-secondary" id="btn-buy-now" data-game-id="@Model.Game.Id" style="width:100%;margin-top:8px;">
+                            立即購買
+                        </button>
+                    }
+
+                    <!-- Wishlist Button -->
+                    <button class="ss-wishlist-btn" id="btn-wishlist" data-game-id="@Model.Game.Id">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                        </svg>
+                        <span id="wishlist-btn-text">加入願望清單</span>
+                    </button>
+
+                    <!-- Game Info Rows -->
+                    <div class="ss-sidebar-info">
+                        @if (!string.IsNullOrEmpty(Model.Game.Developer))
+                        {
+                            <div class="ss-sidebar-info-row">
+                                <span class="ss-sidebar-info-label">開發商</span>
+                                <span class="ss-sidebar-info-value">@Model.Game.Developer</span>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.Game.Publisher))
+                        {
+                            <div class="ss-sidebar-info-row">
+                                <span class="ss-sidebar-info-label">發行商</span>
+                                <span class="ss-sidebar-info-value">@Model.Game.Publisher</span>
+                            </div>
+                        }
+                        @if (Model.Game.ReleaseDate != default)
+                        {
+                            <div class="ss-sidebar-info-row">
+                                <span class="ss-sidebar-info-label">發行日期</span>
+                                <span class="ss-sidebar-info-value">@Model.Game.ReleaseDate.ToString("yyyy年MM月dd日")</span>
+                            </div>
+                        }
+                        @if (Model.Game.Type != default)
+                        {
+                            <div class="ss-sidebar-info-row">
+                                <span class="ss-sidebar-info-label">遊戲類型</span>
+                                <span class="ss-sidebar-info-value">@Model.Game.Type</span>
+                            </div>
+                        }
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- ═══════════ FOOTER ═══════════ -->
+    <footer class="ss-footer">
+        <div class="ss-container">
+            <div class="ss-footer-grid">
+                <div>
+                    <h4 class="ss-footer-heading">Further Steam</h4>
+                    <ul class="ss-footer-links">
+                        <li><a href="/">商店</a></li>
+                        <li><a href="/Library">遊戲庫</a></li>
+                        <li><a href="/Wishlist">願望清單</a></li>
+                        <li><a href="/Cart">購物車</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="ss-footer-heading">支援</h4>
+                    <ul class="ss-footer-links">
+                        <li><a href="#">說明中心</a></li>
+                        <li><a href="#">退款政策</a></li>
+                        <li><a href="#">聯絡我們</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="ss-footer-heading">法律</h4>
+                    <ul class="ss-footer-links">
+                        <li><a href="#">隱私權政策</a></li>
+                        <li><a href="#">服務條款</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="ss-footer-heading">社群</h4>
+                    <ul class="ss-footer-links">
+                        <li><a href="#">討論區</a></li>
+                        <li><a href="#">工作坊</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="ss-footer-bottom">
+                <span>&copy; @DateTime.Now.Year Further Steam. 保留所有權利。</span>
+                <span>由 ABP Framework 技術驅動</span>
+            </div>
+        </div>
+    </footer>
+
+</div>
+
+<script src="~/steam-store.js?v=11"></script>
+<!-- Add to Cart, Buy Now, and Wishlist JS -->
+<script>
+(function() {
+    'use strict';
+
+    var isAuth = document.documentElement.dataset.authenticated === 'true';
+
+        function requireAuth() {
+            if (!isAuth) {
+                var path = window.location.pathname.toLowerCase();
+                if (path !== '/account/login' && !path.startsWith('/account/login/')) {
+                    window.location.href = '/Account/Login?ReturnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+                }
+                return false;
+            }
+            return true;
+        }
+
+        // === 加入購物車按鈕 ===
+        var btn = document.getElementById('btn-add-to-cart');
+        if (btn) {
+            btn.addEventListener('click', async function(e) {
+                e.preventDefault();
+                var gameId = btn.getAttribute('data-game-id');
+                if (!gameId || !requireAuth()) return;
+
+                btn.disabled = true;
+                btn.textContent = '加入中...';
+                try {
+                    if (window.SteamStore && SteamStore.apiFetch) {
+                        await SteamStore.apiFetch('/api/app/shopping-cart/add-to-cart?gameId=' + encodeURIComponent(gameId) + '&quantity=1', 'POST');
+                    } else {
+                        var response = await fetch('/api/app/shopping-cart/add-to-cart?gameId=' + encodeURIComponent(gameId) + '&quantity=1', {
+                            method: 'POST',
+                            credentials: 'include',
+                            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                        });
+                        if (!response.ok) throw new Error('請求失敗 (' + response.status + ')');
+                    }
+                    btn.classList.add('added');
+                    btn.innerHTML = '&#10003; 已加入購物車';
+                    if (window.SteamStore && SteamStore.Toast) SteamStore.Toast.success('已加入購物車！');
+                    if (window.SteamStore && SteamStore.Cart) SteamStore.Cart.refreshBadge();
+                } catch (err) {
+                    var msg = err.message || '加入購物車失敗。';
+                    btn.disabled = false;
+                    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg> 加入購物車';
+                    if (window.SteamStore && SteamStore.Toast) {
+                        if (msg.indexOf('購物車') >= 0 || msg.indexOf('擁有') >= 0) {
+                            SteamStore.Toast.info(msg);
+                        } else {
+                            SteamStore.Toast.error(msg);
+                        }
+                    }
+                }
+            });
+        }
+
+        // === 立即購買按鈕 — 先加入購物車再跳轉到購物車頁面 ===
+        var buyBtn = document.getElementById('btn-buy-now');
+        if (buyBtn) {
+            buyBtn.addEventListener('click', async function(e) {
+                e.preventDefault();
+                var gameId = buyBtn.getAttribute('data-game-id');
+                if (!gameId || !requireAuth()) return;
+
+                buyBtn.disabled = true;
+                buyBtn.textContent = '處理中...';
+                try {
+                    if (window.SteamStore && SteamStore.apiFetch) {
+                        await SteamStore.apiFetch('/api/app/shopping-cart/add-to-cart?gameId=' + encodeURIComponent(gameId) + '&quantity=1', 'POST');
+                    } else {
+                        var response = await fetch('/api/app/shopping-cart/add-to-cart?gameId=' + encodeURIComponent(gameId) + '&quantity=1', {
+                            method: 'POST',
+                            credentials: 'include',
+                            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                        });
+                        if (!response.ok) throw new Error('請求失敗 (' + response.status + ')');
+                    }
+                    // 成功後跳轉到購物車頁面
+                    window.location.href = '/Cart';
+                } catch (err) {
+                    buyBtn.disabled = false;
+                    buyBtn.textContent = '立即購買';
+                    var msg = err.message || '操作失敗，請重試。';
+                    if (window.SteamStore && SteamStore.Toast) {
+                        if (msg.indexOf('購物車') >= 0) {
+                            SteamStore.Toast.info(msg);
+                            // Already in cart, redirect to cart page
+                            setTimeout(function() { window.location.href = '/Cart'; }, 1500);
+                        } else {
+                            SteamStore.Toast.error(msg);
+                        }
+                    } else {
+                        alert(msg);
+                    }
+                }
+            });
+        }
+
+        // === 願望清單按鈕 (server-side, uses API) ===
+        var _wishlistedGameIds = [];
+
+        function _loadWishlistState() {
+            fetch('/api/app/wishlist/items', { credentials: 'include' })
+                .then(function(r) { return r.ok ? r.json() : []; })
+                .then(function(data) {
+                    _wishlistedGameIds = data.map(function(w) { return w.gameId; });
+                    _initWishlistBtnState();
+                    _updateWishlistBadge();
+                })
+                .catch(function() { _wishlistedGameIds = []; });
+        }
+
+        function _isWishlisted(gameId) {
+            return _wishlistedGameIds.indexOf(gameId) >= 0;
+        }
+
+        function _showToast(msg, type) {
+            if (window.SteamStore && SteamStore.Toast) {
+                if (type === 'success') SteamStore.Toast.success(msg);
+                else SteamStore.Toast.info(msg);
+            } else {
+                var container = document.getElementById('steam-toast-container');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.id = 'steam-toast-container';
+                    container.style.cssText = 'position:fixed;top:20px;right:20px;z-index:99999;display:flex;flex-direction:column;gap:10px;pointer-events:none;max-width:400px;';
+                    document.body.appendChild(container);
+                }
+                var toast = document.createElement('div');
+                toast.style.cssText = 'padding:12px 18px;border-radius:6px;color:#fff;font-size:14px;pointer-events:auto;background:' + (type === 'success' ? '#27ae60' : '#2980b9') + ';box-shadow:0 4px 12px rgba(0,0,0,0.4);';
+                toast.textContent = msg;
+                container.appendChild(toast);
+                setTimeout(function() { toast.remove(); }, 3000);
+            }
+        }
+
+        function _updateWishlistBadge() {
+            var badges = document.querySelectorAll('[data-wishlist-badge]');
+            var count = _wishlistedGameIds.length;
+            badges.forEach(function(b) { b.textContent = count; b.style.display = count > 0 ? 'inline-flex' : 'none'; });
+        }
+
+        function _initWishlistBtnState() {
+            var wishBtn = document.getElementById('btn-wishlist');
+            if (wishBtn) {
+                var textEl = document.getElementById('wishlist-btn-text');
+                var gameId = wishBtn.getAttribute('data-game-id');
+                if (gameId && _isWishlisted(gameId)) {
+                    wishBtn.classList.add('wishlisted');
+                    if (textEl) textEl.textContent = '已加入願望清單 ♥';
+                }
+            }
+        }
+
+        var wishBtn = document.getElementById('btn-wishlist');
+        if (wishBtn) {
+            var textEl = document.getElementById('wishlist-btn-text');
+
+            wishBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var gid = wishBtn.getAttribute('data-game-id');
+                if (!gid) return;
+                // 未登入時跳轉登入頁
+                var isAuthenticated = document.documentElement.dataset.authenticated === 'true';
+                if (!isAuthenticated) {
+                    var path = window.location.pathname.toLowerCase();
+                    if (path !== '/account/login' && !path.startsWith('/account/login/')) {
+                        window.location.href = '/Account/Login?ReturnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+                    }
+                    return;
+                }
+                // Call toggle API
+                fetch('/api/app/wishlist/toggle?gameId=' + encodeURIComponent(gid), {
+                    method: 'POST',
+                    credentials: 'include'
+                }).then(function(r) {
+                    if (r.status === 401) {
+                        var path = window.location.pathname.toLowerCase();
+                        if (path !== '/account/login' && !path.startsWith('/account/login/')) {
+                            window.location.href = '/Account/Login?ReturnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+                        }
+                        return;
+                    }
+                    if (!r.ok) throw new Error('操作失敗');
+                    // Toggle local state
+                    var idx = _wishlistedGameIds.indexOf(gid);
+                    if (idx >= 0) {
+                        _wishlistedGameIds.splice(idx, 1);
+                        wishBtn.classList.remove('wishlisted');
+                        if (textEl) textEl.textContent = '加入願望清單';
+                        _showToast('已從願望清單移除', 'info');
+                    } else {
+                        _wishlistedGameIds.push(gid);
+                        wishBtn.classList.add('wishlisted');
+                        if (textEl) textEl.textContent = '已加入願望清單 ♥';
+                        _showToast('已加入願望清單！', 'success');
+                    }
+                    _updateWishlistBadge();
+                }).catch(function(err) {
+                    _showToast(err.message || '願望清單操作失敗', 'info');
+                });
+            });
+        }
+
+        // Load wishlist state from server
+        _loadWishlistState();
+
+})();
+</script>
+
+</body>
+</html>
